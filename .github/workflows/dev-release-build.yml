@@ -1,0 +1,48 @@
+name: dev release build
+
+# GitHub-hosted build half of the dev track (INFRA-327): builds the
+# dev-track binaries on ubuntu-latest exactly as the Forgejo
+# dev-release build step does (dev-deps resolution to main, no
+# --locked for docker-style repos). Publishing to dl.breadway.dev
+# stays on the Forgejo dev-release workflow during the dual-run.
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: native dev packages
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libv4l-dev libwayland-dev libxkbcommon-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@1.96.0
+
+      - uses: actions/checkout@v4
+
+      - name: build
+        run: cargo build --release --locked --target-dir target
+
+      - name: stage artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "target/release/crustd" "dist/crustd-x86_64"
+          strip "dist/crustd-x86_64"
+          sha256sum "dist/crustd-x86_64" | awk '{print $1}' > "dist/crustd-x86_64.sha256"
+          cp "packaging/systemd/crustd.service" dist/
+          cp "crustd.example.toml" dist/
+          cp "LICENSE" dist/
+          cp "bakery.toml" dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crustd-dev-binaries
+          path: dist/
