@@ -30,6 +30,12 @@ jobs:
       - name: build
         run: cargo build --release --locked --target-dir target
 
+      - name: install cargo-about
+        run: cargo install cargo-about --locked --version 0.9.3
+
+      - name: generate third-party notices
+        run: cargo about generate --locked --config about.toml --output-file THIRD_PARTY_NOTICES.txt about.hbs
+
       - name: stage artifacts
         run: |
           set -euo pipefail
@@ -41,6 +47,7 @@ jobs:
           cp "crustd.example.toml" dist/
           cp "LICENSE" dist/
           cp "bakery.toml" dist/
+          cp "THIRD_PARTY_NOTICES.txt" dist/
 
       - uses: actions/upload-artifact@v4
         with:
