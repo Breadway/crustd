@@ -31,7 +31,7 @@ jobs:
         run: cargo build --release --locked --target-dir target
 
       - name: install cargo-about
-        run: cargo install cargo-about --locked --version 0.9.3
+        run: cargo install cargo-about --locked --version 0.9.3 --features cli
 
       - name: generate third-party notices
         run: cargo about generate --locked --config about.toml --output-file THIRD_PARTY_NOTICES.txt about.hbs
